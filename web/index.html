@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Albatross Dynasty Analytics</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10151d;--panel:#18212d;--ink:#eef3f9;--muted:#aab7c7;--line:#334254;--blue:#68b5ff;--green:#61d9a2;--orange:#ffb454;--red:#ff8282}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1d2b3b 0%,var(--bg) 48%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}
+    main{width:min(760px,100% - 32px);margin:0 auto;padding:clamp(32px,8vh,84px) 0 48px}header{margin-bottom:28px}.eyebrow{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:700}h1{font-size:clamp(30px,6vw,48px);line-height:1.08;letter-spacing:-.04em;margin:8px 0 10px}.sub{color:var(--muted);max-width:620px;margin:0}
+    .card{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:18px;padding:clamp(20px,5vw,32px);box-shadow:0 20px 80px #0004}.step{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;margin-bottom:18px}.step i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#25384c;color:var(--blue);font-style:normal;font-size:13px}h2{font-size:20px;margin:0 0 8px}p{margin:0 0 18px}.field{display:grid;gap:7px;margin:20px 0 14px}label{font-weight:600;font-size:14px}.hint{font-size:12px;color:var(--muted);margin:0}.input,select{width:100%;border:1px solid #4b6077;background:#0f1720;color:var(--ink);padding:12px 14px;border-radius:10px;font:inherit}.input:focus,select:focus{outline:2px solid var(--blue);outline-offset:2px}button{border:0;border-radius:10px;padding:12px 17px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:#08111a}.primary:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.secondary{background:#293849;color:var(--ink)}.status{min-height:24px;color:var(--orange);font-size:13px;margin-top:14px}.user{color:var(--muted);font-size:12px;margin:0 0 18px}.league-list{display:grid;gap:9px;margin-top:14px}.league-option{position:relative}.league-option input{position:absolute;opacity:0}.league-option span{display:block;padding:13px 15px;border:1px solid var(--line);border-radius:11px;cursor:pointer;background:#101923}.league-option input:checked+span{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:#152334}.league-option input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.league-meta{display:block;color:var(--muted);font-size:12px;margin-top:2px}.hidden{display:none!important}.footer{font-size:12px;color:var(--muted);margin:20px 2px}.footer a{color:var(--blue)}.spinner{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:2px solid #6c849d;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Private beta · Dynasty Analytics</div>
+      <h1>Find the edge in your league.</h1>
+      <p class="sub">Compare league-scored NFL production with dynasty market expectations, then explore what rookie picks have historically produced.</p>
+    </header>
+    <section class="card" aria-labelledby="welcome-title">
+      <p class="user" id="signed-in"></p>
+      <div id="username-step">
+        <div class="step"><i>1</i> Connect Sleeper</div>
+        <h2 id="welcome-title">What’s your Sleeper username?</h2>
+        <p class="hint">We’ll use it to look up your NFL leagues. Your Sleeper password is never requested.</p>
+        <form id="username-form">
+          <div class="field">
+            <label for="username">Sleeper username</label>
+            <input class="input" id="username" name="username" maxlength="100" autocomplete="username" required placeholder="Enter your username">
+          </div>
+          <div class="field">
+            <label for="season">League season</label>
+            <select id="season" name="season"></select>
+          </div>
+          <button class="primary" id="lookup-button" type="submit">Find my leagues</button>
+        </form>
+      </div>
+      <div id="league-step" class="hidden">
+        <div class="step"><i>2</i> Choose a league</div>
+        <h2>Your Sleeper leagues</h2>
+        <p class="hint" id="league-description"></p>
+        <form id="league-form">
+          <div class="league-list" id="league-list"></div>
+          <div class="actions">
+            <button class="primary" id="build-button" type="submit">Build my comparison</button>
+            <button class="secondary" id="back-button" type="button">Change username</button>
+          </div>
+        </form>
+      </div>
+      <div id="job-step" class="hidden" aria-live="polite">
+        <div class="step"><i>3</i> Preparing your analysis</div>
+        <h2 id="job-title">Building your league dashboard</h2>
+        <p class="hint" id="job-message">Your league’s scoring settings are being applied to the historical player data.</p>
+        <div class="status" id="job-status"><span class="spinner"></span> Starting…</div>
+        <button class="secondary hidden" id="restart-button" type="button">Start over</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+    <p class="footer">Player market values and derived comparisons are sourced from <a href="https://fantasycalc.com" target="_blank" rel="noreferrer">FantasyCalc</a>. Player production uses nflverse data; league settings and rosters come from Sleeper. Your selected league snapshot is stored in a private workspace for your signed-in account.</p>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id),usernameForm=$('username-form'),leagueForm=$('league-form');
+    const activeJobKey='dynasty-active-job';
+    let currentUsername='',currentSeason='',pollHandle=null;
+    function showError(message){$('status').textContent=message||''}
+    async function jsonRequest(url,options={}){
+      const response=await fetch(url,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok){const error=new Error(result.error||`Request failed (${response.status})`);error.status=response.status;throw error}
+      return result;
+    }
+    async function initialize(){
+      try{const user=await jsonRequest('/api/me',{headers:{}});$('signed-in').textContent=`Signed in as ${user.email}`;currentSeason=String(user.season);for(let year=Number(user.season);year>=Number(user.season)-2;year--){const option=document.createElement('option');option.value=year;option.textContent=year;$('season').append(option)}$('season').value=currentSeason;
+        const activeJobId=sessionStorage.getItem(activeJobKey);if(activeJobId){$('username-step').classList.add('hidden');$('league-step').classList.add('hidden');$('job-step').classList.remove('hidden');pollHandle=pollJob(activeJobId)}
+      }
+      catch(error){showError('This account is not enabled for the private beta. Contact the app owner.');$('username-form').querySelectorAll('input,select,button').forEach(el=>el.disabled=true)}
+    }
+    usernameForm.addEventListener('submit',async event=>{
+      event.preventDefault();showError('');const button=$('lookup-button');button.disabled=true;button.innerHTML='<span class="spinner"></span> Looking up leagues…';currentUsername=$('username').value.trim();currentSeason=$('season').value;
+      try{const result=await jsonRequest('/api/leagues',{method:'POST',body:JSON.stringify({username:currentUsername,season:currentSeason})});
+        $('league-description').textContent=`Found ${result.leagues.length} NFL leagues for ${result.username} in ${result.season}. Select one to analyze.`;
+        const list=$('league-list');list.replaceChildren();
+        result.leagues.forEach((league,index)=>{const label=document.createElement('label');label.className='league-option';const input=document.createElement('input');input.type='radio';input.name='league_id';input.value=league.league_id;input.required=true;if(index===0)input.checked=true;const span=document.createElement('span');span.append(document.createTextNode(league.name));const meta=document.createElement('small');meta.className='league-meta';meta.textContent=`${league.teams||'?'} teams · ${league.status||'status unknown'}`;span.append(meta);label.append(input,span);list.append(label)});
+        if(!result.leagues.length)throw new Error('No NFL leagues were returned for that season. Try another season or check the username.');
+        $('username-step').classList.add('hidden');$('league-step').classList.remove('hidden');
+      }catch(error){showError(error.message)}finally{button.disabled=false;button.textContent='Find my leagues'}
+    });
+    $('back-button').addEventListener('click',()=>{$('league-step').classList.add('hidden');$('username-step').classList.remove('hidden');showError('')});
+    leagueForm.addEventListener('submit',async event=>{
+      event.preventDefault();showError('');const selected=new FormData(leagueForm).get('league_id');if(!selected){showError('Select a league to continue.');return}
+      $('league-step').classList.add('hidden');$('job-step').classList.remove('hidden');$('build-button').disabled=true;
+      try{const job=await jsonRequest('/api/build',{method:'POST',body:JSON.stringify({username:currentUsername,season:currentSeason,league_id:selected})});sessionStorage.setItem(activeJobKey,job.job_id);pollHandle=pollJob(job.job_id);await pollHandle}
+      catch(error){$('job-status').textContent=error.message;$('restart-button').classList.remove('hidden')}
+    });
+    async function pollJob(jobId){
+      let consecutiveErrors=0;
+      while(true){
+        try{
+          const job=await jsonRequest(`/api/jobs/${jobId}`,{headers:{}});consecutiveErrors=0;
+          $('job-title').textContent=job.status==='complete'?'Your dashboard is ready':job.status==='failed'?'We couldn’t finish this analysis':'Building your league dashboard';
+          $('job-message').textContent=job.message||'Preparing your league data.';
+          $('job-status').textContent=job.stage==='failed'?'The build stopped. Review the message above and try again.':job.message||job.stage;
+          if(job.status==='complete'){
+            const dashboardUrl=new URL(job.dashboard_url||'',window.location.origin);
+            if(dashboardUrl.origin!==window.location.origin||!dashboardUrl.pathname.startsWith('/api/dashboard/'))throw new Error('The dashboard link could not be validated. Please start over.');
+            sessionStorage.removeItem(activeJobKey);window.location.replace(dashboardUrl.href);return;
+          }
+          if(job.status==='failed'){sessionStorage.removeItem(activeJobKey);$('restart-button').classList.remove('hidden');return}
+        }catch(error){
+          if(error.status&&error.status<500){sessionStorage.removeItem(activeJobKey);$('job-status').textContent=error.message;$('restart-button').classList.remove('hidden');return}
+          consecutiveErrors++;
+          $('job-status').textContent=`Connection interrupted. Retrying status check (${consecutiveErrors})…`;
+        }
+        await new Promise(resolve=>setTimeout(resolve,consecutiveErrors?Math.min(10000,2000*consecutiveErrors):2000));
+      }
+    }
+    $('restart-button').addEventListener('click',()=>{sessionStorage.removeItem(activeJobKey);if(pollHandle)pollHandle=null;$('job-step').classList.add('hidden');$('username-step').classList.remove('hidden');$('restart-button').classList.add('hidden');$('job-status').innerHTML='<span class="spinner"></span> Starting…';showError('')});
+    initialize();
+  </script>
+</body>
+</html>

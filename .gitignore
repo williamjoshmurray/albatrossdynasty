@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Local data and rendered dashboards (may contain private league information)
+data/
+.local_data/
+outputs/
+
+# Local configuration and deployment artifacts
+.env
+.env.*
+!.env.example
+*.zip
+work/
+.DS_Store
